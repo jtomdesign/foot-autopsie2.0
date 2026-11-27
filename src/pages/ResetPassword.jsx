@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import { useForm } from "react-hook-form";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "react-hot-toast";
-import { supabase } from "../services/supabase";
 import { updatePassword } from "../services/auth";
 import { useSEO } from "../utils/seo";
 
@@ -17,30 +16,15 @@ const ResetPassword = () => {
   const navigate = useNavigate();
   const [ready, setReady] = useState(false);
   const [expired, setExpired] = useState(false);
+  const [token] = useState(
+    () => new URLSearchParams(window.location.search).get("token") ?? "",
+  );
 
-  // Supabase puts recovery tokens in the URL hash — the client exchanges
-  // them for a session automatically. Wait for that before enabling submit.
+  // The reset email links here with ?token=... — enable the form only then.
   useEffect(() => {
-    const timeout = setTimeout(() => setExpired(true), 8000);
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session) {
-        setReady(true);
-        clearTimeout(timeout);
-      }
-    });
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "PASSWORD_RECOVERY" || session) {
-        setReady(true);
-        clearTimeout(timeout);
-      }
-    });
-    return () => {
-      clearTimeout(timeout);
-      subscription.unsubscribe();
-    };
-  }, []);
+    if (token) setReady(true);
+    else setExpired(true);
+  }, [token]);
 
   const {
     register,
@@ -50,7 +34,7 @@ const ResetPassword = () => {
   } = useForm();
 
   const mutation = useMutation({
-    mutationFn: ({ password }) => updatePassword(password),
+    mutationFn: ({ password }) => updatePassword(token, password),
     onSuccess: () => {
       toast.success(t("Mot de passe mis à jour"));
       navigate("/compte");

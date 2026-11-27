@@ -1,6 +1,25 @@
 import React, { useMemo, useState } from "react";
 import toast from "react-hot-toast";
-import { supabase } from "../../services/supabase";
+import {
+  fantasyAdminOverview as loadCountsApi,
+  fantasyAdminCreateSeason,
+  fantasyAdminSetSeasonStatus,
+  fantasyAdminCreateGameweek,
+  fantasyAdminSetGwStatus,
+  fantasyAdminLoadFixtures,
+  fantasyAdminListChallenges,
+  fantasyAdminCreateChallenge,
+  fantasyAdminDeleteChallenge,
+  fantasyAdminListLeagues,
+  fantasyAdminListTeams,
+  fantasyAdminDeleteLeague,
+  fantasyAdminDeleteTeam,
+  fantasyAdminSearchPlayers,
+  fantasyAdminUpdatePlayer,
+  fantasyAdminGetRules,
+  fantasyAdminPutRules,
+  fantasyRunPointsSync,
+} from "../../services/fantasy";
 import {
   useFantasyComps,
   useScoringRules,
@@ -36,84 +55,82 @@ const FantasyAdmin = () => {
   const [playerResults, setPlayerResults] = useState([]);
 
   const loadChallenges = async () => {
-    const { data } = await supabase
-      .from("fantasy_challenges")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(20);
-    setChallenges(data ?? []);
+    setChallenges(await fantasyAdminListChallenges());
   };
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   React.useEffect(() => { loadChallenges(); }, []);
 
   const createChallenge = async () => {
     if (!newChallenge.title.trim()) return toast.error("Titre requis");
     const season = seasons[0];
-    const { error } = await supabase.from("fantasy_challenges").insert({
-      season_id: season?.id ?? null,
-      title: newChallenge.title.trim(),
-      description: newChallenge.description || null,
-      reward: newChallenge.reward || null,
-      ends_at: newChallenge.endsAt ? new Date(newChallenge.endsAt).toISOString() : null,
-    });
-    if (error) return toast.error(error.message);
+    try {
+      await fantasyAdminCreateChallenge({
+        seasonId: season?.id ?? null,
+        title: newChallenge.title.trim(),
+        description: newChallenge.description || null,
+        reward: newChallenge.reward || null,
+        endsAt: newChallenge.endsAt || null,
+      });
+    } catch (e) {
+      return toast.error(e.message);
+    }
     toast.success("Défi créé");
     setNewChallenge({ title: "", description: "", reward: "", endsAt: "" });
     loadChallenges();
   };
 
   const deleteChallenge = async id => {
-    const { error } = await supabase.from("fantasy_challenges").delete().eq("id", id);
-    if (error) return toast.error(error.message);
+    try {
+      await fantasyAdminDeleteChallenge(id);
+    } catch (e) {
+      return toast.error(e.message);
+    }
     loadChallenges();
   };
 
   // ---------- Moderation ----------
 
   const loadManage = async () => {
-    const [{ data: leagues }, { data: teams }] = await Promise.all([
-      supabase
-        .from("fantasy_leagues")
-        .select("id, name, type, season_id, fantasy_seasons(name, fantasy_comps(name))")
-        .order("name"),
-      supabase
-        .from("fantasy_teams")
-        .select("id, name, total_points, user_id, season_id, fantasy_seasons(name, fantasy_comps(name))")
-        .order("total_points", { ascending: false })
-        .limit(300),
+    const [leagues, teams] = await Promise.all([
+      fantasyAdminListLeagues(),
+      fantasyAdminListTeams(),
     ]);
-    setManage({ leagues: leagues ?? [], teams: teams ?? [], loaded: true });
+    setManage({ leagues, teams, loaded: true });
   };
 
   const deleteLeague = async l => {
     if (!window.confirm(`Supprimer la ligue « ${l.name} » ? Membres et matchs H2H seront aussi supprimés.`)) return;
-    const { error } = await supabase.from("fantasy_leagues").delete().eq("id", l.id);
-    if (error) return toast.error(error.message);
+    try {
+      await fantasyAdminDeleteLeague(l.id);
+    } catch (e) {
+      return toast.error(e.message);
+    }
     toast.success("Ligue supprimée");
     loadManage();
   };
 
   const deleteTeam = async t => {
     if (!window.confirm(`Supprimer l'équipe « ${t.name} » ? Effectif, compositions, points et transferts seront aussi supprimés.`)) return;
-    const { error } = await supabase.from("fantasy_teams").delete().eq("id", t.id);
-    if (error) return toast.error(error.message);
+    try {
+      await fantasyAdminDeleteTeam(t.id);
+    } catch (e) {
+      return toast.error(e.message);
+    }
     toast.success("Équipe supprimée");
     loadManage();
     loadCounts();
   };
 
   const searchPlayersAdmin = async q => {
-    if (!q.trim()) return setPlayerResults([]);
-    const { data } = await supabase
-      .from("fantasy_players")
-      .select("id, name, position, price, enabled, club_name")
-      .ilike("name", `%${q.trim()}%`)
-      .limit(15);
-    setPlayerResults(data ?? []);
+    setPlayerResults(await fantasyAdminSearchPlayers(q));
   };
 
   const updatePlayer = async (id, patch) => {
-    const { error } = await supabase.from("fantasy_players").update(patch).eq("id", id);
-    if (error) return toast.error(error.message);
+    try {
+      await fantasyAdminUpdatePlayer(id, patch);
+    } catch (e) {
+      return toast.error(e.message);
+    }
     setPlayerResults(rs => rs.map(r => (r.id === id ? { ...r, ...patch } : r)));
   };
 
@@ -126,13 +143,7 @@ const FantasyAdmin = () => {
   );
 
   const loadCounts = async () => {
-    const tables = ["fantasy_teams", "fantasy_players", "fantasy_gameweeks", "fantasy_transfers"];
-    const out = {};
-    for (const t of tables) {
-      const { count } = await supabase.from(t).select("*", { count: "exact", head: true });
-      out[t] = count ?? 0;
-    }
-    setCounts(out);
+    setCounts(await loadCountsApi());
   };
   React.useEffect(() => { loadCounts(); }, []);
 
@@ -140,24 +151,26 @@ const FantasyAdmin = () => {
     if (!newSeason.compId || !newSeason.apiSeason || !newSeason.name) {
       return toast.error("Compétition, saison API et nom requis");
     }
-    const { error } = await supabase.from("fantasy_seasons").insert({
-      comp_id: Number(newSeason.compId),
-      api_season: Number(newSeason.apiSeason),
-      name: newSeason.name,
-      status: "draft",
-    });
-    if (error) return toast.error(error.message);
+    try {
+      await fantasyAdminCreateSeason({
+        compId: Number(newSeason.compId),
+        apiSeason: Number(newSeason.apiSeason),
+        name: newSeason.name,
+      });
+    } catch (e) {
+      return toast.error(e.message);
+    }
     toast.success("Saison créée");
     setNewSeason({ compId: "", apiSeason: "", name: "" });
     refetchComps();
   };
 
   const setSeasonStatus = async (id, status) => {
-    const { error } = await supabase
-      .from("fantasy_seasons")
-      .update({ status })
-      .eq("id", id);
-    if (error) return toast.error(error.message);
+    try {
+      await fantasyAdminSetSeasonStatus(id, status);
+    } catch (e) {
+      return toast.error(e.message);
+    }
     toast.success(`Saison → ${status}`);
     refetchComps();
   };
@@ -166,45 +179,33 @@ const FantasyAdmin = () => {
     if (!newGw.seasonId || !newGw.number || !newGw.deadline) {
       return toast.error("Saison, numéro et deadline requis");
     }
-    const { error } = await supabase.from("fantasy_gameweeks").insert({
-      season_id: Number(newGw.seasonId),
-      number: Number(newGw.number),
-      deadline: new Date(newGw.deadline).toISOString(),
-      status: "upcoming",
-    });
-    if (error) return toast.error(error.message);
+    try {
+      await fantasyAdminCreateGameweek({
+        seasonId: Number(newGw.seasonId),
+        number: Number(newGw.number),
+        deadline: new Date(newGw.deadline).toISOString(),
+      });
+    } catch (e) {
+      return toast.error(e.message);
+    }
     toast.success("Gameweek créée");
     setNewGw({ seasonId: "", number: "", deadline: "" });
     refetchComps();
   };
 
   const setGwStatus = async (id, status) => {
-    const { error } = await supabase
-      .from("fantasy_gameweeks")
-      .update({ status })
-      .eq("id", id);
-    if (error) return toast.error(error.message);
+    try {
+      await fantasyAdminSetGwStatus(id, status);
+    } catch (e) {
+      return toast.error(e.message);
+    }
     refetchComps();
   };
 
   const loadFixtures = async (gw) => {
-    const season = seasons.find(s =>
-      (s.fantasy_gameweeks ?? []).some(g => g.id === gw.id),
-    );
-    if (!season) return;
     try {
-      const res = await fetch(
-        `/api/football?path=/fixtures&league=${season.comp.api_league_id}&season=${season.api_season}&round=${gw.number}`,
-      );
-      const json = await res.json();
-      const ids = (json?.response ?? []).map(f => f.fixture?.id).filter(Boolean);
-      if (!ids.length) return toast.error("Aucun fixture pour ce round");
-      const { error } = await supabase
-        .from("fantasy_gameweeks")
-        .update({ fixture_ids: ids })
-        .eq("id", gw.id);
-      if (error) return toast.error(error.message);
-      toast.success(`${ids.length} fixtures associées`);
+      const res = await fantasyAdminLoadFixtures(gw.id);
+      toast.success(`${res?.count ?? 0} fixtures associées`);
       refetchComps();
     } catch (e) {
       toast.error(e.message);
@@ -229,19 +230,8 @@ const FantasyAdmin = () => {
   const runPointsSync = async () => {
     setSyncing(true);
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      const res = await fetch("/api/fantasy-sync", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${session?.access_token ?? ""}`,
-        },
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "Sync failed");
-      toast.success(
-        `Sync OK — ${json.fixturesProcessed} fixtures, ${json.managerRows} managers`,
-      );
+      await fantasyRunPointsSync();
+      toast.success("Sync des points lancée");
     } catch (e) {
       toast.error(e.message);
     } finally {
@@ -249,13 +239,20 @@ const FantasyAdmin = () => {
     }
   };
 
+  const loadRulesText = async () => {
+    try {
+      setRulesText(JSON.stringify(await fantasyAdminGetRules(), null, 2));
+    } catch (e) {
+      toast.error(e.message);
+    }
+  };
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  React.useEffect(() => { if (rules == null) loadRulesText(); }, [rules]);
+
   const saveRules = async () => {
     try {
       const parsed = JSON.parse(rulesText ?? JSON.stringify(rules ?? {}));
-      const { error } = await supabase
-        .from("fantasy_scoring_rules")
-        .upsert({ id: 1, rules: parsed, updated_at: new Date().toISOString() });
-      if (error) throw error;
+      await fantasyAdminPutRules(parsed);
       toast.success("Règles enregistrées");
       setRulesText(null);
       refetchRules();

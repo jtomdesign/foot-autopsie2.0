@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Container } from "../ui/Container";
-import { supabase } from "../services/supabase";
+import { searchPublishedPosts } from "../services/apiPosts";
 import {
   useTeamSearch,
   usePlayerProfileSearch,
@@ -71,16 +71,7 @@ const Search = () => {
   const { data: articles = [], isLoading: articlesLoading } = useQuery({
     queryKey: ["search-articles", query],
     enabled,
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("Posts")
-        .select("id, title, slug, excerpt, created_at, featuredImage, Categories(name)")
-        .eq("status", "published")
-        .or(`title.ilike.%${query}%,excerpt.ilike.%${query}%`)
-        .order("created_at", { ascending: false })
-        .limit(8);
-      return data ?? [];
-    },
+    queryFn: () => searchPublishedPosts(query),
   });
 
   const { data: teams = [] } = useTeamSearch({ search: enabled ? query : undefined });

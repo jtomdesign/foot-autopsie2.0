@@ -6,7 +6,7 @@ import {
   normalizeStandingRow,
   normalizeTeam,
 } from "./normalize";
-import { getCurrentSeason } from "./leagues";
+import { getCurrentSeason, FEATURED_LEAGUES } from "./leagues";
 
 const toDateParam = d =>
   d.toLocaleDateString("en-CA", { timeZone: "UTC" }); // YYYY-MM-DD
@@ -26,15 +26,33 @@ export const getFeaturedLeagues = async () => {
   return res.map(normalizeLeague);
 };
 
-export const searchLeagues = async ({ search, country, page = 1 }) => {
-  // api-sports.io rejects `current` combined with `search`
+export const searchLeagues = async ({ search, country }) => {
+  // api-sports.io rejects `current` combined with `search`, and `/leagues`
+  // has no `page` param — sending one makes the whole request fail.
   const res = await footballApi("/leagues", {
     search,
     country,
     current: search ? undefined : true,
-    page,
   });
-  return res.map(normalizeLeague);
+  const leagues = res.map(normalizeLeague);
+  // api-sports `search` is a raw substring match — re-rank so exact and
+  // prefix matches surface first, then leagues with a current season.
+  const q = (search ?? "").trim().toLowerCase();
+  if (!q) return leagues;
+  const featured = new Set(FEATURED_LEAGUES.map(l => l.id));
+  const rank = l => {
+    const name = (l.name ?? "").toLowerCase();
+    if (name === q) return 0;
+    if (featured.has(l.id)) return 1;
+    if (name.startsWith(q)) return 2;
+    return 3;
+  };
+  return leagues.sort(
+    (a, b) =>
+      rank(a) - rank(b) ||
+      Number(Boolean(b.currentSeason)) - Number(Boolean(a.currentSeason)) ||
+      a.name.localeCompare(b.name),
+  );
 };
 
 export const getLeagueById = async id => {
@@ -82,6 +100,16 @@ export const getTeamFixtures = async ({ team, season, last = 10, next = 10 }) =>
   };
 };
 
+/** Past fixtures for form computation — single `last` call, finished only client-side. */
+export const getTeamFormFixtures = async ({ team, season, last = 40 }) => {
+  const res = await footballApi("/fixtures", {
+    team,
+    season: season ?? getCurrentSeason(),
+    last,
+  }).catch(() => []);
+  return res.map(normalizeFixture);
+};
+
 export const getLeagueFixtures = async ({
   league,
   season,
@@ -119,13 +147,13 @@ export const getStandings = async ({ league, season }) => {
 
 // ---------- Teams ----------
 
-export const searchTeams = async ({ search, league, season, page = 1 }) => {
-  // api-sports.io rejects `season` combined with `search`
+export const searchTeams = async ({ search, league, season }) => {
+  // api-sports.io rejects `season` combined with `search`, and `/teams`
+  // has no `page` param — sending one makes the whole request fail.
   const res = await footballApi("/teams", {
     search,
     league,
     season: search ? undefined : season ?? getCurrentSeason(),
-    page,
   });
   return res.map(r => normalizeTeam(r.team));
 };

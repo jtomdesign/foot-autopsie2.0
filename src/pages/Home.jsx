@@ -20,62 +20,62 @@ import EmptyState from "../components/football/EmptyState";
 import TeamLogo from "../components/football/TeamLogo";
 import ScorerRow from "../components/football/ScorerRow";
 import ImageDownloadButton from "../components/football/ImageDownloadButton";
-import {
-  LuArrowRight,
-  LuZap,
-} from "react-icons/lu";
-import {
-  LuTrophy,
-} from "react-icons/lu";
+import { LuArrowRight, LuZap } from "react-icons/lu";
+import { LuTrophy } from "react-icons/lu";
 import Spinner from "../ui/Spinner";
 import AdBanner from "../components/AdBanner";
 import { useSEO } from "../utils/seo";
 
-const categoryName = post => post?.Categories?.name ?? post?.Categories?.[0]?.name ?? null;
+const categoryName = (post) =>
+  post?.Categories?.name ?? post?.Categories?.[0]?.name ?? null;
 
 const NewsCard = ({ post, large = false }) => {
   const { t } = useTranslation();
   const lp = localizePost(post);
   return (
-  <Link
-    to={`/news/${post.slug}`}
-    className={`group block bg-emerald-950/70 border border-emerald-900/60 rounded-2xl overflow-hidden hover:border-emerald-500/50 transition-colors ${
-      large ? "md:col-span-2 md:row-span-2" : ""
-    }`}
-  >
-    <div
-      className={`w-full ${large ? "aspect-[16/9] md:aspect-[2/1]" : "aspect-[16/9]"} bg-emerald-900/40 bg-cover bg-center`}
-      style={{
-        backgroundImage: post.featuredImage
-          ? `url(${post.featuredImage})`
-          : undefined,
-      }}
-    />
-    <div className="p-4">
-      <div className="flex items-center gap-3 text-[0.65rem] uppercase tracking-wider text-gray-500 mb-2">
-        {categoryName(post) && (
-          <span className="text-emerald-400 font-bold">{categoryName(post)}</span>
+    <Link
+      to={`/news/${post.slug}`}
+      className={`group block bg-emerald-950/70 border border-emerald-900/60 rounded-2xl overflow-hidden hover:border-emerald-500/50 transition-colors ${
+        large ? "md:col-span-2 md:row-span-2" : ""
+      }`}
+    >
+      <div
+        className={`w-full ${large ? "aspect-[16/9] md:aspect-[2/1]" : "aspect-[16/9]"} bg-emerald-900/40 bg-cover bg-center`}
+        style={{
+          backgroundImage: post.featuredImage
+            ? `url(${post.featuredImage})`
+            : undefined,
+        }}
+      />
+      <div className="p-4">
+        <div className="flex items-center gap-3 text-[0.65rem] uppercase tracking-wider text-gray-500 mb-2">
+          {categoryName(post) && (
+            <span className="text-emerald-400 font-bold">
+              {categoryName(post)}
+            </span>
+          )}
+          {post.isBreaking && (
+            <span className="flex items-center gap-1 text-emerald-400 font-bold">
+              <LuZap /> {t("À la une")}
+            </span>
+          )}
+          <span className="normal-case">{formatDate(post.created_at)}</span>
+          <span>{post.readingTime ?? "—"} min</span>
+        </div>
+        <h3
+          className={`font-serif text-gray-50 group-hover:text-emerald-400 transition-colors leading-snug ${
+            large ? "text-2xl md:text-3xl" : "text-lg"
+          }`}
+        >
+          {lp.title}
+        </h3>
+        {!large && lp.excerpt && (
+          <p className="text-gray-400 text-sm mt-2 line-clamp-2">
+            {lp.excerpt}
+          </p>
         )}
-        {post.isBreaking && (
-          <span className="flex items-center gap-1 text-emerald-400 font-bold">
-            <LuZap /> {t("À la une")}
-          </span>
-        )}
-        <span className="normal-case">{formatDate(post.created_at)}</span>
-        <span>{post.readingTime ?? "—"} min</span>
       </div>
-      <h3
-        className={`font-serif text-gray-50 group-hover:text-emerald-400 transition-colors leading-snug ${
-          large ? "text-2xl md:text-3xl" : "text-lg"
-        }`}
-      >
-        {lp.title}
-      </h3>
-      {!large && lp.excerpt && (
-        <p className="text-gray-400 text-sm mt-2 line-clamp-2">{lp.excerpt}</p>
-      )}
-    </div>
-  </Link>
+    </Link>
   );
 };
 
@@ -89,7 +89,7 @@ const LiveBigGamesBar = () => {
   const { data: allLive = [] } = useLiveFixtures();
   const today = todayParam();
 
-  const featuredIds = new Set(FEATURED_LEAGUES.map(l => l.id));
+  const featuredIds = new Set(FEATURED_LEAGUES.map((l) => l.id));
   const live = [...allLive].sort((a, b) => {
     // Featured leagues first, then by kickoff time
     const af = featuredIds.has(a.league?.id) ? 0 : 1;
@@ -106,7 +106,7 @@ const LiveBigGamesBar = () => {
   const recentResults = needResults
     ? [d1.data, d2.data]
         .flat()
-        .filter(f => f?.status?.isFinished && featuredIds.has(f.league?.id))
+        .filter((f) => f?.status?.isFinished && featuredIds.has(f.league?.id))
         .sort((a, b) => new Date(b.date) - new Date(a.date))
         .slice(0, 12)
     : [];
@@ -123,23 +123,35 @@ const LiveBigGamesBar = () => {
       <Container>
         <div className="flex items-center gap-3 py-2 overflow-hidden">
           {live.length ? (
-            <span className="shrink-0 flex items-center gap-1.5 text-emerald-500" title={t("En direct")}>
+            <span
+              className="shrink-0 flex items-center gap-1.5 text-emerald-500"
+              title={t("En direct")}
+            >
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
               </span>
             </span>
           ) : (
-            <span className="shrink-0 flex items-center text-emerald-500" title={t("Grands résultats")}>
+            <span
+              className="shrink-0 flex items-center text-emerald-500"
+              title={t("Grands résultats")}
+            >
               <LuTrophy className="text-base" />
             </span>
           )}
           <div className="overflow-hidden flex-1">
             <div
               className="marquee-track marquee-slow flex gap-2"
-              onTouchStart={e => (e.currentTarget.style.animationPlayState = "paused")}
-              onTouchEnd={e => (e.currentTarget.style.animationPlayState = "")}
-              onTouchCancel={e => (e.currentTarget.style.animationPlayState = "")}
+              onTouchStart={(e) =>
+                (e.currentTarget.style.animationPlayState = "paused")
+              }
+              onTouchEnd={(e) =>
+                (e.currentTarget.style.animationPlayState = "")
+              }
+              onTouchCancel={(e) =>
+                (e.currentTarget.style.animationPlayState = "")
+              }
             >
               {marqueeItems.map((f, i) => (
                 <Link
@@ -147,10 +159,20 @@ const LiveBigGamesBar = () => {
                   to={`/match/${f.id}`}
                   className="shrink-0 flex items-center gap-1.5 sm:gap-2 bg-emerald-900/40 hover:bg-emerald-900/70 rounded-full pl-1.5 sm:pl-2 pr-2.5 sm:pr-3 py-1.5 transition-colors"
                 >
-                  <TeamLogo logo={f.league.logo} name={f.league.name} size="w-4 h-4" />
-                  <TeamLogo logo={f.homeTeam.logo} name={f.homeTeam.name} size="w-4 h-4" />
+                  <TeamLogo
+                    logo={f.league.logo}
+                    name={f.league.name}
+                    size="w-4 h-4"
+                  />
+                  <TeamLogo
+                    logo={f.homeTeam.logo}
+                    name={f.homeTeam.name}
+                    size="w-4 h-4"
+                  />
                   <span className="text-xs text-gray-300 whitespace-nowrap flex items-center">
-                    <span className="max-w-[4.5rem] sm:max-w-none truncate">{f.homeTeam.name}</span>
+                    <span className="max-w-[4.5rem] sm:max-w-none truncate">
+                      {f.homeTeam.name}
+                    </span>
                     <span
                       className={`font-bold tabular-nums mx-1 ${
                         f.status?.isLive ? "text-red-500" : "text-gray-100"
@@ -158,14 +180,20 @@ const LiveBigGamesBar = () => {
                     >
                       {f.goals.home ?? 0} - {f.goals.away ?? 0}
                     </span>
-                    <span className="max-w-[4.5rem] sm:max-w-none truncate">{f.awayTeam.name}</span>
+                    <span className="max-w-[4.5rem] sm:max-w-none truncate">
+                      {f.awayTeam.name}
+                    </span>
                     {f.status?.isLive && (
                       <span className="ml-1.5 text-[0.65rem] font-bold text-red-400 tabular-nums">
                         {f.status.label}
                       </span>
                     )}
                   </span>
-                  <TeamLogo logo={f.awayTeam.logo} name={f.awayTeam.name} size="w-4 h-4" />
+                  <TeamLogo
+                    logo={f.awayTeam.logo}
+                    name={f.awayTeam.name}
+                    size="w-4 h-4"
+                  />
                 </Link>
               ))}
             </div>
@@ -188,10 +216,10 @@ const WeekendResultsBar = () => {
   const d2 = useFixturesByDate(shiftDays(today, -2), isMatchday);
   const d3 = useFixturesByDate(shiftDays(today, -3), isMatchday);
 
-  const featuredIds = new Set(FEATURED_LEAGUES.map(l => l.id));
+  const featuredIds = new Set(FEATURED_LEAGUES.map((l) => l.id));
   const results = [d1.data, d2.data, d3.data]
     .flat()
-    .filter(f => f?.status?.isFinished && featuredIds.has(f.league?.id))
+    .filter((f) => f?.status?.isFinished && featuredIds.has(f.league?.id))
     .sort((a, b) => new Date(b.date) - new Date(a.date));
 
   if (!isMatchday || !results.length) return null;
@@ -207,15 +235,24 @@ const WeekendResultsBar = () => {
     <div className="bg-emerald-950/60 border-b border-emerald-900/60 sticky top-20 z-40 backdrop-blur-sm">
       <Container>
         <div className="flex items-center gap-3 py-2 overflow-hidden">
-          <span className="shrink-0 flex items-center text-emerald-500" title={t("Grands résultats")}>
+          <span
+            className="shrink-0 flex items-center text-emerald-500"
+            title={t("Grands résultats")}
+          >
             <LuTrophy className="text-base" />
           </span>
           <div className="overflow-hidden flex-1">
             <div
               className="marquee-track marquee-slow flex gap-2"
-              onTouchStart={e => (e.currentTarget.style.animationPlayState = "paused")}
-              onTouchEnd={e => (e.currentTarget.style.animationPlayState = "")}
-              onTouchCancel={e => (e.currentTarget.style.animationPlayState = "")}
+              onTouchStart={(e) =>
+                (e.currentTarget.style.animationPlayState = "paused")
+              }
+              onTouchEnd={(e) =>
+                (e.currentTarget.style.animationPlayState = "")
+              }
+              onTouchCancel={(e) =>
+                (e.currentTarget.style.animationPlayState = "")
+              }
             >
               {marqueeItems.map((f, i) => (
                 <Link
@@ -223,16 +260,32 @@ const WeekendResultsBar = () => {
                   to={`/match/${f.id}`}
                   className="shrink-0 flex items-center gap-1.5 sm:gap-2 bg-emerald-900/40 hover:bg-emerald-900/70 rounded-full pl-1.5 sm:pl-2 pr-2.5 sm:pr-3 py-1.5 transition-colors"
                 >
-                  <TeamLogo logo={f.league.logo} name={f.league.name} size="w-4 h-4" />
-                  <TeamLogo logo={f.homeTeam.logo} name={f.homeTeam.name} size="w-4 h-4" />
+                  <TeamLogo
+                    logo={f.league.logo}
+                    name={f.league.name}
+                    size="w-4 h-4"
+                  />
+                  <TeamLogo
+                    logo={f.homeTeam.logo}
+                    name={f.homeTeam.name}
+                    size="w-4 h-4"
+                  />
                   <span className="text-xs text-gray-300 whitespace-nowrap flex items-center">
-                    <span className="max-w-[4.5rem] sm:max-w-none truncate">{f.homeTeam.name}</span>
+                    <span className="max-w-[4.5rem] sm:max-w-none truncate">
+                      {f.homeTeam.name}
+                    </span>
                     <span className="font-bold text-gray-100 tabular-nums mx-1">
                       {f.goals.home ?? 0} - {f.goals.away ?? 0}
                     </span>
-                    <span className="max-w-[4.5rem] sm:max-w-none truncate">{f.awayTeam.name}</span>
+                    <span className="max-w-[4.5rem] sm:max-w-none truncate">
+                      {f.awayTeam.name}
+                    </span>
                   </span>
-                  <TeamLogo logo={f.awayTeam.logo} name={f.awayTeam.name} size="w-4 h-4" />
+                  <TeamLogo
+                    logo={f.awayTeam.logo}
+                    name={f.awayTeam.name}
+                    size="w-4 h-4"
+                  />
                 </Link>
               ))}
             </div>
@@ -259,14 +312,14 @@ const Home = () => {
     useFixturesByDate(today);
 
   // Home only surfaces the top competitions, not every fixture worldwide
-  const featuredIds = new Set(FEATURED_LEAGUES.map(l => l.id));
-  const todayFixtures = allToday.filter(f => featuredIds.has(f.league?.id));
+  const featuredIds = new Set(FEATURED_LEAGUES.map((l) => l.id));
+  const todayFixtures = allToday.filter((f) => featuredIds.has(f.league?.id));
   // Live matches are shown regardless of competition — the list is small
   const live = allLive;
 
   const { data: allLeagues = [] } = useLeagues();
-  const leagueById = Object.fromEntries(allLeagues.map(l => [l.id, l]));
-  const featuredLeagues = FEATURED_LEAGUES.map(f => leagueById[f.id]).filter(
+  const leagueById = Object.fromEntries(allLeagues.map((l) => [l.id, l]));
+  const featuredLeagues = FEATURED_LEAGUES.map((f) => leagueById[f.id]).filter(
     Boolean,
   );
   const scorerLeagues = [39, 140, 61]; // PL, La Liga, Ligue 1
@@ -284,7 +337,9 @@ const Home = () => {
   const categoryPosts =
     activeCategory === "all"
       ? published
-      : published.filter(p => String(p.categoryId) === String(activeCategory));
+      : published.filter(
+          (p) => String(p.categoryId) === String(activeCategory),
+        );
 
   if (postsLoading) return <Spinner />;
 
@@ -314,14 +369,16 @@ const Home = () => {
           {published.length ? (
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4 fa-stagger">
               {featured && <NewsCard post={featured} large />}
-              {latest.map(p => (
+              {latest.map((p) => (
                 <NewsCard key={p.id} post={p} />
               ))}
             </div>
           ) : (
             <EmptyState
               title={t("Aucun article publié")}
-              message={t("Les prochains articles de Football Autopsie apparaîtront ici.")}
+              message={t(
+                "Les prochains articles de Football Autopsie apparaîtront ici.",
+              )}
             />
           )}
         </section>
@@ -347,7 +404,7 @@ const Home = () => {
                   <Link
                     key={`${l.id}-${i}`}
                     to={`/ligues/${l.id}`}
-                    className="shrink-0 flex items-center gap-3 bg-white rounded-2xl px-4 py-3 hover:bg-[#ecfdf5] transition-colors min-w-52"
+                    className="shrink-0 flex items-center gap-3 bg-white rounded-2xl px-4 py-3 hover:bg-green-100 transition-colors min-w-52"
                   >
                     <TeamLogo logo={l.logo} name={l.name} size="w-10 h-10" />
                     <div className="min-w-0">
@@ -389,7 +446,9 @@ const Home = () => {
             ) : (
               <EmptyState
                 title={t("Aucun match en direct")}
-                message={t("Revenez plus tard pour suivre les matchs en direct.")}
+                message={t(
+                  "Revenez plus tard pour suivre les matchs en direct.",
+                )}
               />
             )}
           </div>
@@ -440,7 +499,7 @@ const Home = () => {
               return (
                 <div
                   key={leagueId}
-                  ref={el => (scorerCardRefs.current[leagueId] = el)}
+                  ref={(el) => (scorerCardRefs.current[leagueId] = el)}
                   className="bg-emerald-950/60 border border-emerald-900/60 rounded-2xl overflow-hidden"
                 >
                   <div className="flex items-stretch bg-emerald-900/40 border-b border-emerald-900/60">
@@ -467,9 +526,11 @@ const Home = () => {
                     </div>
                   </div>
                   {scorers.length ? (
-                    scorers.slice(0, 5).map(e => (
-                      <ScorerRow key={e.player.id} entry={e} metric="goals" />
-                    ))
+                    scorers
+                      .slice(0, 5)
+                      .map((e) => (
+                        <ScorerRow key={e.player.id} entry={e} metric="goals" />
+                      ))
                   ) : (
                     <p className="text-gray-500 text-sm p-4 text-center">
                       {t("Aucune donnée")}
@@ -507,7 +568,7 @@ const Home = () => {
               >
                 {t("Toutes")}
               </button>
-              {categories.map(c => (
+              {categories.map((c) => (
                 <button
                   key={c.id}
                   onClick={() => setActiveCategory(c.id)}
@@ -524,7 +585,7 @@ const Home = () => {
           )}
           {categoryPosts.length ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 fa-stagger">
-              {categoryPosts.slice(0, 8).map(p => (
+              {categoryPosts.slice(0, 8).map((p) => (
                 <NewsCard key={p.id} post={p} />
               ))}
             </div>
@@ -532,12 +593,9 @@ const Home = () => {
             <EmptyState title={t("Aucun article dans cette catégorie")} />
           )}
         </section>
-
       </Container>
     </div>
   );
 };
-
-
 
 export default Home;

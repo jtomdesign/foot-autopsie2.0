@@ -4,7 +4,7 @@ import { toast } from "react-hot-toast";
 import { Container } from "../ui/Container";
 import SectionHeader from "../components/football/SectionHeader";
 import { useSEO } from "../utils/seo";
-import { supabase } from "../services/supabase";
+import { submitContactMessage } from "../services/user";
 import {
   LuMail,
   LuMapPin,
@@ -48,17 +48,19 @@ const Contact = () => {
       return;
     }
     setSending(true);
-    const { error } = await supabase.from("contact_messages").insert({
-      name: form.name.trim(),
-      email: form.email.trim(),
-      subject: form.subject.trim() || null,
-      message: form.message.trim(),
-    });
-    setSending(false);
-    if (error) {
+    try {
+      await submitContactMessage({
+        name: form.name.trim(),
+        email: form.email.trim(),
+        subject: form.subject.trim() || null,
+        message: form.message.trim(),
+      });
+    } catch {
+      setSending(false);
       toast.error(t("Envoi impossible pour le moment"));
       return;
     }
+    setSending(false);
     toast.success(t("Message envoyé — nous vous répondrons rapidement"));
     setForm({ name: "", email: "", subject: "", message: "" });
   };

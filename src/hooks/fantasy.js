@@ -256,7 +256,6 @@ export const useCheckAchievements = () =>
   useMutation({ mutationFn: checkAchievements });
 
 import { useEffect, useMemo, useState } from "react";
-import { supabase } from "../services/supabase";
 
 const SEASON_KEY = "fantasy_season_id";
 
@@ -297,35 +296,9 @@ export const useFantasySeason = () => {
  */
 export const useFantasyRealtime = () => {
   const qc = useQueryClient();
+  // No websocket backend — poll-invalidate fantasy queries instead.
   useEffect(() => {
-    const ch = supabase
-      .channel("fantasy-live")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "fantasy_manager_points" },
-        () => qc.invalidateQueries({ queryKey: ["fantasy"] }),
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "fantasy_player_stats" },
-        () => qc.invalidateQueries({ queryKey: ["fantasy"] }),
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "fantasy_lineups" },
-        () => qc.invalidateQueries({ queryKey: ["fantasy", "myteam"] }),
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "fantasy_teams" },
-        () => qc.invalidateQueries({ queryKey: ["fantasy"] }),
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "fantasy_transfers" },
-        () => qc.invalidateQueries({ queryKey: ["fantasy"] }),
-      )
-      .subscribe();
-    return () => supabase.removeChannel(ch);
+    const id = setInterval(() => qc.invalidateQueries({ queryKey: ["fantasy"] }), 60_000);
+    return () => clearInterval(id);
   }, [qc]);
 };

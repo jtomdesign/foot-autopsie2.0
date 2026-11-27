@@ -1,81 +1,53 @@
-import { supabase } from "./supabase";
+import { api } from "./api";
 
-/** Fetch the editorial role for an authenticated user. */
-async function getRole(userId) {
-  const { data } = await supabase
-    .from("user_profiles")
-    .select("role")
-    .eq("id", userId)
-    .maybeSingle();
-  return data?.role ?? "user";
-}
-
-function toAppUser(authUser, role) {
-  const meta = authUser.user_metadata ?? {};
+function toAppUser(u) {
   return {
-    id: authUser.id,
-    name: meta.name ?? meta.full_name ?? authUser.email?.split("@")[0] ?? "User",
-    email: authUser.email,
-    createdAt: authUser.created_at,
-    avatarUrl: meta.avatar_url ?? meta.picture ?? null,
-    role,
+    id: u.id,
+    name: u.name ?? u.username ?? u.email?.split("@")[0] ?? "User",
+    email: u.email,
+    createdAt: u.createdAt ?? u.created_at,
+    avatarUrl: u.avatarUrl ?? u.avatar_url ?? null,
+    role: u.role ?? "user",
+    username: u.username,
+    fullName: u.fullName ?? u.full_name,
   };
 }
 
 export async function signIn({ email, password }) {
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email,
-    password,
-  });
-  if (error) throw new Error(error.message);
-  const role = await getRole(data.user.id);
-  return toAppUser(data.user, role);
+  const user = await api.post("/api/auth/login", { email, password });
+  return toAppUser(user);
 }
 
 export async function signUp({ name, email, password }) {
-  const { data, error } = await supabase.auth.signUp({
-    email,
-    password,
-    options: { data: { name } },
-  });
-  if (error) throw new Error(error.message);
-  if (!data.session) {
-    throw new Error(
-      "Compte créé — vérifiez votre email pour confirmer votre inscription.",
-    );
-  }
-  const role = await getRole(data.user.id);
-  return toAppUser(data.user, role);
+  const user = await api.post("/api/auth/signup", { name, email, password });
+  return toAppUser(user);
 }
 
 export async function requestPasswordReset(email) {
-  const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${window.location.origin}/reinitialiser-mot-de-passe`,
-  });
-  if (error) throw new Error(error.message);
+  await api.post("/api/auth/forgot-password", { email });
 }
 
-export async function updatePassword(password) {
-  const { error } = await supabase.auth.updateUser({ password });
-  if (error) throw new Error(error.message);
+export async function updatePassword(token, password) {
+  await api.post("/api/auth/reset-password", { token, password });
 }
 
 export async function signInWithGoogle() {
-  const { error } = await supabase.auth.signInWithOAuth({
-    provider: "google",
-    options: { redirectTo: window.location.origin },
-  });
-  if (error) throw new Error(error.message);
+  window.location.href = "/api/auth/google";
 }
 
 export async function restoreSession() {
-  const { data } = await supabase.auth.getSession();
-  const authUser = data.session?.user;
-  if (!authUser) return null;
-  const role = await getRole(authUser.id);
-  return toAppUser(authUser, role);
+  try {
+    const user = await api.get("/api/auth/me");
+    return user ? toAppUser(user) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function getSessionUser() {
+  return restoreSession();
 }
 
 export async function signOut() {
-  await supabase.auth.signOut();
+  await api.post("/api/auth/logout", {}).catch(() => {});
 }

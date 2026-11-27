@@ -2,11 +2,10 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
-// In dev, /api/* serverless functions don't exist — proxy them to the
-// production deployment so the frontend behaves identically.
+// In dev, /api/* calls the local Rust backend (fa-server on :8080).
 // Override with DEV_API_TARGET if needed.
 const API_TARGET =
-  process.env.DEV_API_TARGET ?? "https://footautopsie.com";
+  process.env.DEV_API_TARGET ?? "http://localhost:8080";
 
 const apiProxy = {
   name: "api-proxy",
@@ -15,14 +14,16 @@ const apiProxy = {
       if (!req.url?.startsWith("/api")) return next();
       try {
         const url = `${API_TARGET}${req.url}`;
+        const headers = {
+          "content-type": req.headers["content-type"] ?? "application/json",
+          ...(req.headers.authorization
+            ? { authorization: req.headers.authorization }
+            : {}),
+          ...(req.headers.cookie ? { cookie: req.headers.cookie } : {}),
+        };
         const upstream = await fetch(url, {
           method: req.method,
-          headers: {
-            "content-type": req.headers["content-type"] ?? "application/json",
-            ...(req.headers.authorization
-              ? { authorization: req.headers.authorization }
-              : {}),
-          },
+          headers,
           body:
             req.method === "GET" || req.method === "HEAD"
               ? undefined
@@ -34,9 +35,11 @@ const apiProxy = {
         });
         res.statusCode = upstream.status;
         upstream.headers.forEach((v, k) => {
-          if (!["content-encoding", "transfer-encoding"].includes(k))
+          if (!["content-encoding", "transfer-encoding", "set-cookie"].includes(k))
             res.setHeader(k, v);
         });
+        const cookies = upstream.headers.getSetCookie?.() ?? [];
+        if (cookies.length) res.setHeader("set-cookie", cookies);
         res.end(Buffer.from(await upstream.arrayBuffer()));
       } catch (e) {
         res.statusCode = 502;

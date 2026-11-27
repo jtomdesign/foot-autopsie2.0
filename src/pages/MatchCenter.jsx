@@ -11,6 +11,7 @@ import ImageDownloadButton from "../components/football/ImageDownloadButton";
 import { formatMatchDay, formatMatchTime, countryFlag } from "../utils/helpers";
 import { useSEO, metaDescription, SITE_URL } from "../utils/seo";
 import CommentsSection from "../components/user/CommentsSection";
+import TeamForm from "../components/football/TeamForm";
 import {
   LuTriangleAlert,
   LuArrowLeft,
@@ -495,6 +496,7 @@ const MatchCenter = () => {
     { id: "chronologie", label: t("Chronologie") },
     statKeys.length > 0 && { id: "statistiques", label: t("Statistiques") },
     lineups.length > 0 && { id: "compositions", label: t("Compositions") },
+    { id: "forme", label: t("Forme") },
   ].filter(Boolean);
   const activeTab = tabs.some(t => t.id === tab) ? tab : tabs[0]?.id;
 
@@ -721,6 +723,8 @@ const MatchCenter = () => {
               ))}
             </div>
           )}
+
+          {activeTab === "forme" && <TeamForm match={match} />}
 
           {activeTab === "compositions" && (
             <div>

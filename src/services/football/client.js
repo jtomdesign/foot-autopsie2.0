@@ -8,10 +8,10 @@ const API_HOST =
 const IS_API_SPORTS = API_HOST.includes("api-sports.io");
 const API_BASE = IS_API_SPORTS ? `https://${API_HOST}` : `https://${API_HOST}`;
 
-// In production, route through the Vercel serverless proxy (/api/football)
-// so the API key stays server-side and edge caching absorbs bursts.
-// In local dev there is no serverless function, so call the API directly.
-const USE_PROXY = import.meta.env.PROD;
+// All football API calls go through the backend proxy (/api/football) so the
+// API key stays server-side and the Rust backend can cache + retry.
+// In dev, Vite proxies /api/* to the local Rust server (see vite.config.js).
+const USE_PROXY = true;
 
 const RATE_LIMIT = {
   requests: 0,

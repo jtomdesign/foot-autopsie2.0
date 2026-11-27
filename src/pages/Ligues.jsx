@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Container } from "../ui/Container";
@@ -45,6 +45,15 @@ const LeagueCard = ({ league }) => {
 
 const INITIAL_COUNT = 36;
 
+const useDebounced = (value, delay = 350) => {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const t = setTimeout(() => setDebounced(value), delay);
+    return () => clearTimeout(t);
+  }, [value, delay]);
+  return debounced;
+};
+
 const Ligues = () => {
   const { t } = useTranslation();
   useSEO({
@@ -55,10 +64,11 @@ const Ligues = () => {
   const { data: leagues = [], isLoading } = useLeagues();
   const [search, setSearch] = useState("");
   const [showAll, setShowAll] = useState(false);
+  const debouncedSearch = useDebounced(search.trim());
 
-  const showSearch = search.trim().length >= 2;
+  const showSearch = debouncedSearch.length >= 2;
   const { data: apiSearch = [], isFetching: searching } = useLeagueSearch({
-    search: showSearch ? search.trim() : undefined,
+    search: showSearch ? debouncedSearch : undefined,
   });
   const searchResults = showSearch ? apiSearch.slice(0, 48) : [];
 

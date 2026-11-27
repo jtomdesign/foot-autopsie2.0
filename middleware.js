@@ -1,16 +1,16 @@
-// Vercel Edge Middleware — serves crawler-ready Open Graph tags for
+// Edge middleware — serves crawler-ready Open Graph tags for
 // /news/:slug so social previews show the article title + featured image
 // even though the app is a client-rendered SPA.
 //
 // Only social/link-preview bots get the injected HTML; real users and
 // search engines pass through to the SPA untouched.
+//
+// Requires the Rust backend (fa-server) — it exposes /api/og/:slug.
 
-const SUPABASE_URL =
-  process.env.VITE_SUPABASE_URL ??
-  "https://kpzyizrurondyiorukqx.supabase.co";
-const SUPABASE_KEY =
-  process.env.VITE_SUPABASE_PUBLISHABLE_KEY ??
-  "sb_publishable_EMAXqhKPQwx9J06RBOIBVw_MEl2yN0T";
+const API_URL =
+  process.env.API_URL ??
+  process.env.VITE_API_URL ??
+  "https://www.footautopsie.com";
 const SITE_URL =
   process.env.VITE_SITE_URL ?? "https://www.footautopsie.com";
 const DEFAULT_IMAGE = `${SITE_URL}/wp-content/uploads/2025/12/Barca-prince-1.jpg`;
@@ -41,31 +41,17 @@ export default async function middleware(request) {
   if (!slug || slug.includes("/")) return;
 
   try {
-    const now = new Date().toISOString();
-    const api =
-      `${SUPABASE_URL}/rest/v1/Posts` +
-      `?slug=eq.${encodeURIComponent(slug)}` +
-      `&select=title,excerpt,featuredImage,Categories(name)` +
-      `&or=(status.eq.published,and(status.eq.scheduled,publishAt.lte.${now}))` +
-      `&limit=1`;
-    const res = await fetch(api, {
-      headers: {
-        apikey: SUPABASE_KEY,
-        Authorization: `Bearer ${SUPABASE_KEY}`,
-      },
-    });
+    const res = await fetch(`${API_URL}/api/og/${encodeURIComponent(slug)}`);
     if (!res.ok) return;
-    const rows = await res.json();
-    const post = rows?.[0];
+    const post = await res.json();
     if (!post?.title) return;
 
-    const title = `${post.title} — Football Autopsie`;
-    const desc = String(post.excerpt || "Article Football Autopsie").slice(0, 300);
-    let image = post.featuredImage || DEFAULT_IMAGE;
+    const title = post.title;
+    const desc = String(post.description || "Article Football Autopsie").slice(0, 300);
+    let image = post.image || DEFAULT_IMAGE;
     if (image.startsWith("/")) image = `${SITE_URL}${image}`;
-    const url = `${SITE_URL}/news/${slug}`;
-    const category =
-      post.Categories?.name ?? post.Categories?.[0]?.name ?? null;
+    const url = post.url || `${SITE_URL}/news/${slug}`;
+    const category = post.category ?? null;
 
     const html = `<!doctype html>
 <html lang="fr">

@@ -7,6 +7,7 @@ import {
   getLiveFixtures,
   getFixture,
   getTeamFixtures,
+  getTeamFormFixtures,
   getLeagueFixtures,
   getStandings,
   searchTeams,
@@ -95,6 +96,15 @@ export const useTeamFixtures = ({ team, season }) =>
     queryKey: ["football", "team", team, "fixtures", season],
     queryFn: () => getTeamFixtures({ team, season }),
     staleTime: STALE,
+    enabled: Boolean(team),
+    retry: 1,
+  });
+
+export const useTeamFormFixtures = ({ team, season }) =>
+  useQuery({
+    queryKey: ["football", "team", team, "form", season],
+    queryFn: () => getTeamFormFixtures({ team, season }),
+    staleTime: 5 * 60 * 1000,
     enabled: Boolean(team),
     retry: 1,
   });

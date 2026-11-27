@@ -45,3 +45,6 @@ supabase/migrations/
 # WordPress migration outputs (regenerable)
 wordpress_import.sql
 scripts/wp-image-map.json
+
+# Rust
+server/target/

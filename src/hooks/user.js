@@ -5,7 +5,7 @@ import { toast } from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
 import { useLiveFixtures, useFixturesByDate } from "./football";
 import { todayParam } from "../services/football/endpoints";
-import { supabase } from "../services/supabase";
+import { getSessionUser } from "../services/auth";
 import i18n from "../i18n";
 import {
   getProfile,
@@ -366,11 +366,11 @@ export const useSyncNotifications = () => {
     lastRun.current = now;
     (async () => {
       try {
-        const [notifs, { data: auth }] = await Promise.all([
+        const [notifs, auth] = await Promise.all([
           getNotifications(),
-          supabase.auth.getUser(),
+          getSessionUser(),
         ]);
-        const userId = auth.user?.id;
+        const userId = auth?.id;
         if (!userId) return;
         const seen = new Set(
           notifs.map(n => `${n.type}:${n.target_url ?? ""}`),
