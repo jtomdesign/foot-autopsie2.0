@@ -1,6 +1,7 @@
 services:
   db:
     image: postgres:16-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
@@ -15,6 +16,7 @@ services:
 
   server:
     build: .
+    restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
@@ -45,9 +47,24 @@ services:
       COOKIE_SECURE: ${COOKIE_SECURE:-0}
     volumes:
       - storage:/data/storage
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
     ports:
-      - "8080:8080"
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - server
 
 volumes:
   pgdata:
   storage:
+  caddy_data:
+  caddy_config:
